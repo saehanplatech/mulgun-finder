@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물건찾기</title>
+<meta name="claude:search" content="경비실에서 택배 라벨을 사진으로 찍으면 글자를 읽어 사내 연락망에서 받는 사람을 찾아 주는 모바일 웹앱입니다. 이름 일부나 가려진 전화번호로도 후보를 보여 주고, 문자앱을 안내 문구와 함께 열어 줍니다. 크라프트지 색 바탕에 큰 글씨와 큰 버튼으로 된 택배 수신인 찾기 도구입니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8955a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe2c8,#1c1812);--card:light-dark(#fffaf0,#2a241b);--ink:light-dark(#1f1a12,#f3ead8);--mut:light-dark(#6b5d45,#b9a988);--line:light-dark(#d8c6a1,#4a3f2e);--acc:light-dark(#1747a6,#7fa6ff);--accInk:light-dark(#fff,#0d1530);--tape:light-dark(#c8955a,#9a6e3c);--ok:light-dark(#0f7a3d,#5fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+header{background:var(--tape);color:#1f1a12;padding:14px 16px 12px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+header small{margin-inline-start:auto;font-size:14px;font-weight:600}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px;display:grid;gap:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{margin:0 0 8px;font-size:20px;font-weight:800}
+p{margin:6px 0}
+.mut{color:var(--mut);font-size:15px}
+button,.btn{font:inherit;font-weight:800;min-height:52px;border-radius:12px;border:2px solid var(--acc);background:var(--acc);color:var(--accInk);padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;width:100%}
+button.ghost,.btn.ghost{background:transparent;color:var(--acc)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=search],textarea{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{font-size:16px;min-height:96px}
+#cam{position:relative;border-radius:12px;overflow:hidden;background:#111;aspect-ratio:3/4;max-height:58vh;margin:0 auto 12px;width:100%}
+#cam video,#cam img{width:100%;height:100%;object-fit:cover;display:block}#cam img{object-fit:contain}
+#cam .box{position:absolute;inset:30% 8%;border:3px dashed #ffd27a;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+#cam .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-weight:600;font-size:15px;text-shadow:0 1px 3px #000}
+#shot{display:grid;place-items:center;text-align:center;color:#f3ead8;padding:20px;height:100%}
+#shot svg{width:84px;height:84px}
+#prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:10px 0 4px;display:none}
+#prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.hit{border:3px solid var(--ok);border-radius:14px;padding:14px;margin-top:6px}
+.hit .nm{font-size:40px;font-weight:800;line-height:1.05}
+.hit .ph{font-size:26px;font-weight:800;letter-spacing:.5px;margin:6px 0 2px}
+.hit .ph a{color:inherit}
+.hit .rk{color:var(--mut);font-size:16px}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin-inline-start:6px;vertical-align:middle}
+.cand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cand b{font-size:21px}
+.cand .btn{width:auto;min-height:46px;padding:8px 12px;font-size:15px}
+.none{font-weight:700;padding:8px 0}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10M7.5 5l9 4"/></svg><h1>물건찾기</h1><small id="cnt"></small></header>
+<main>
+<section id="setup" class="hide">
+  <h2>먼저 비상연락망을 불러오세요</h2>
+  <p>회사 비상연락망 PDF를 한 번만 불러오면 이 휴대폰에 저장됩니다. 파일은 휴대폰 안에서만 읽고 어디로도 보내지 않습니다.</p>
+  <label class="btn" for="pdf">연락망 PDF 불러오기</label>
+  <input id="pdf" type="file" accept="application/pdf,.pdf" class="hide">
+  <p id="pdfMsg" class="mut"></p>
+</section>
+
+<section id="scan" class="hide">
+  <div id="cam">
+    <video id="vid" playsinline muted class="hide"></video>
+    <img id="pre" alt="찍은 택배 라벨" class="hide">
+    <div id="box" class="box hide"></div>
+    <label id="shot" for="photo"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><p style="font-size:22px;font-weight:800">택배 라벨 찍기</p><p>받는 분 이름과 전화번호가 잘 보이게 찍어 주세요</p></div></label>
+    <div id="hint" class="hint hide">받는 분 정보를 점선 안에 맞추세요</div>
+  </div>
+  <input id="photo" type="file" accept="image/*" capture="environment" class="hide">
+  <input id="album" type="file" accept="image/*" class="hide">
+  <div class="row">
+    <button id="read" class="hide">라벨 읽기</button>
+    <label id="again" class="btn" for="photo">사진 찍기</label>
+    <label class="btn ghost" for="album">사진첩에서</label>
+  </div>
+  <p id="tip" class="mut">사진첩만 열리면: 폰 카메라로 라벨을 먼저 찍은 뒤 사진첩에서 그 사진을 고르세요.</p>
+  <div id="prog"><i></i></div>
+  <p id="stat" class="mut"></p>
+</section>
+
+<section id="out" class="hide">
+  <h2 id="outT">받는 분</h2>
+  <div id="res"></div>
+</section>
+
+<section id="manual" class="hide">
+  <h2>직접 찾기</h2>
+  <input id="q" type="search" placeholder="예: 김*수, 6181" autocomplete="off" aria-label="이름이나 번호로 찾기">
+  <details id="txtBox" style="margin-top:8px">
+    <summary>읽은 글자 고치기</summary>
+    <textarea id="txt" aria-label="라벨에서 읽은 글자"></textarea>
+    <button id="re" class="ghost" style="margin-top:8px">고친 글자로 다시 찾기</button>
+  </details>
+</section>
+
+<section id="conf" class="hide">
+  <details>
+    <summary>연락망 관리 (<span id="cnt2">0</span>명)</summary>
+    <p class="mut" id="src"></p>
+    <div class="row" style="margin:8px 0">
+      <label class="btn ghost" for="pdf2">새 PDF로 바꾸기</label>
+      <button id="clr" class="ghost">이 휴대폰에서 지우기</button>
+    </div>
+    <input id="pdf2" type="file" accept="application/pdf,.pdf" class="hide">
+    <div id="clrAsk" class="hide"><p>저장된 연락망을 지울까요?</p><div class="row"><button id="clrYes">지우기</button><button id="clrNo" class="ghost">취소</button></div></div>
+    <div class="scroll"><table><thead><tr><th>이름</th><th>직급</th><th>연락처</th></tr></thead><tbody id="list"></tbody></table></div>
+  </details>
+</section>
+<p class="mut" style="text-align:center">문자는 휴대폰 기본 문자앱에 “택배왔습니다.” 문구가 채워진 채로 열립니다. 별도 유료 서비스는 쓰지 않습니다.</p>
+</main>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/tesseract.min.js"></script>
+<script src="parse.js"></script>
+<script src="match.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
