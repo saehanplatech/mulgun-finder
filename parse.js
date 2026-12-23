@@ -6,7 +6,7 @@ function parseItems(items){
   const out=[],seen=new Set();
   for(const p of it){const m=p.s.match(PH);if(!m)continue;
     const phone=m[1]+'-'+m[2]+'-'+m[3];
-    // candidates to the left on same row (allow name inside same item: "지수진 부장 010-..")
+    // candidates to the left on same row (allow name inside same item: "홍길동 부장 010-..")
     let name='',rank='';
     const inl=p.s.replace(PH,'').replace(/[:：]/g,' ').trim();
     const row=it.filter(q=>q!==p&&Math.abs(q.y-p.y)<3&&q.x<p.x&&p.x-q.x<170).sort((a,b)=>b.x-a.x);
